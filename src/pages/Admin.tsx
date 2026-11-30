@@ -25,11 +25,32 @@ export default function Admin() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("giggle_kart_admin_orders").select("*").order("created_at", { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(1000);
     if (error) { setNotice("অর্ডার লোড করা যায়নি। Admin schema ও Supabase access যাচাই করুন।"); return; }
-    setOrders((data ?? []).map((row) => {
-      const order = row as Omit<Order, "order_number"> & { order_number: number | string };
-      return { ...order, order_number: `GK-${String(order.order_number).padStart(8, "0")}` };
+    setOrders((data ?? []).map((raw) => {
+      const row = raw as Partial<Order> & { order_number: number | string; shipping_name?: string; shipping_phone?: string; shipping_address?: string; delivery_fee?: number };
+      const number = String(row.order_number);
+      return {
+        id: row.id ?? "",
+        order_number: number.startsWith("GK-") ? number : `GK-${number.padStart(8, "0")}`,
+        created_at: row.created_at ?? "",
+        customer_name: row.customer_name ?? row.shipping_name ?? "",
+        phone: row.phone ?? row.shipping_phone ?? "",
+        address: row.address ?? row.shipping_address ?? "",
+        thana: row.thana ?? null,
+        district: row.district ?? null,
+        product_name: row.product_name ?? null,
+        color: row.color ?? null,
+        size: row.size ?? null,
+        quantity: row.quantity ?? null,
+        product_price: row.product_price ?? null,
+        delivery_area: row.delivery_area ?? null,
+        delivery_charge: row.delivery_charge ?? row.delivery_fee ?? 0,
+        total_amount: row.total_amount ?? 0,
+        payment_method: row.payment_method ?? "cod",
+        status: row.status ?? "pending",
+        admin_notes: row.admin_notes ?? "",
+      };
     }));
     setNotice("");
   }, []);
@@ -59,7 +80,13 @@ export default function Admin() {
   }), [orders, search, statusFilter, dateFilter]);
 
   const update = async (order: Order, changes: Partial<Order>) => {
-    const { error } = await supabase.from("giggle_kart_admin_orders").update(changes).eq("id", order.id);
+    const dbChanges = { ...changes };
+    delete dbChanges.order_number;
+    delete dbChanges.customer_name;
+    delete dbChanges.phone;
+    delete dbChanges.address;
+    delete dbChanges.delivery_charge;
+    const { error } = await supabase.from("orders").update(dbChanges).eq("id", order.id);
     if (error) { setNotice("পরিবর্তন সংরক্ষণ হয়নি। Admin permissions পরীক্ষা করুন।"); return; }
     setOrders((current) => current.map((item) => item.id === order.id ? { ...item, ...changes } : item));
     setNotice("অর্ডার আপডেট হয়েছে।");
