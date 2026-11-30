@@ -73,7 +73,7 @@ export default function Admin() {
 
   const visible = useMemo(() => orders.filter((order) => {
     const term = search.trim().toLowerCase();
-    const matchesText = !term || [order.order_number, order.customer_name, order.phone].some((value) => value.toLowerCase().includes(term));
+    const matchesText = !term || [order.order_number, order.customer_name, order.phone].some((value) => String(value ?? "").toLowerCase().includes(term));
     const matchesStatus = statusFilter === "all" || order.status === statusFilter;
     const matchesDate = !dateFilter || order.created_at.slice(0, 10) === dateFilter;
     return matchesText && matchesStatus && matchesDate;
