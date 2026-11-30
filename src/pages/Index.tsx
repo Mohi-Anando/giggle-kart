@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "../brand.css";
 import { ArrowRight, Check, ChevronDown, Heart, Menu, Minus, Plus, ShieldCheck, ShoppingBag, Sparkles, Truck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -115,6 +116,7 @@ const Index = () => {
         </section>
 
         <section className="faq-section section-wrap" id="faq"><div className="faq-heading"><span className="eyebrow">HERE TO HELP</span><h2>আপনার মনে <em>যা আছে</em></h2><p>অর্ডার করার আগে নিশ্চিন্ত হয়ে নিন।</p></div><div className="faq-list">{faqs.map(([question, answer], index) => <button key={question} className={`faq-item ${openFaq === index ? "faq-open" : ""}`} onClick={() => setOpenFaq(openFaq === index ? null : index)}><span className="faq-question">{question}<Plus size={18} /></span>{openFaq === index && <span className="faq-answer">{answer}</span>}</button>)}</div></section>
+        <section className="contact-strip section-wrap"><div><span className="eyebrow">CONTACT GIGGLE KART</span><h2>আমরা আছি <em>আপনার পাশে</em></h2><p>অর্ডার ও পণ্য সংক্রান্ত সহায়তার জন্য আমাদের Facebook পেজে মেসেজ করুন।</p></div><a className="facebook-link" href="https://www.facebook.com/profile.php?id=61573781787362" target="_blank" rel="noreferrer"><span>f</span> Facebook-এ যোগাযোগ করুন <ArrowRight size={16}/></a></section>
       </main>
 
       <footer className="site-footer"><div className="footer-top"><div className="footer-brand"><a href="#home" className="brand-lockup footer-brand-lockup"><img src="/giggle-kart-logo.png" alt="Giggle Kart Baby Products" /><span>Made with love</span></a><p>ছোট্টদের জন্য সুন্দর, আরামদায়ক<br />আর যত্নে বাছাই করা পণ্য।</p></div><div className="footer-links"><span className="eyebrow">দরকারি লিংক</span><a href="#details">পণ্যের বিবরণ</a><a href="#order">অর্ডার করুন</a><a href="#faq">সাধারণ জিজ্ঞাসা</a></div><div className="footer-links"><span className="eyebrow">আমাদের সাথে থাকুন</span><a href="https://www.facebook.com/profile.php?id=61573781787362" target="_blank" rel="noreferrer">Facebook পেজ <ArrowRight size={14} /></a><span>সাপোর্ট: অর্ডারের পর ফোনে</span><span>সারা বাংলাদেশে ডেলিভারি</span></div></div><div className="footer-bottom"><span>© 2025 Giggle Kart · ছোট্টদের জন্য ভালোবাসা দিয়ে</span><a href="#home">উপরে ফিরে যান ↑</a></div></footer>
