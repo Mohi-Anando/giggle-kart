@@ -6,8 +6,8 @@ import "../admin.css";
 
 type Order = {
   id: string; order_number: string; customer_name: string; phone: string; address: string;
-  thana: string; district: string; product_name: string; color: string; size: number;
-  quantity: number; product_price: number; delivery_area: string; delivery_charge: number;
+  thana: string | null; district: string | null; product_name: string | null; color: string | null; size: number | null;
+  quantity: number | null; product_price: number | null; delivery_area: string | null; delivery_charge: number;
   total_amount: number; payment_method: string; status: string; admin_notes: string; created_at: string;
 };
 const statuses = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
@@ -25,9 +25,12 @@ export default function Admin() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from("giggle_kart_admin_orders").select("*").order("created_at", { ascending: false }).limit(1000);
     if (error) { setNotice("অর্ডার লোড করা যায়নি। Admin schema ও Supabase access যাচাই করুন।"); return; }
-    setOrders((data ?? []) as Order[]);
+    setOrders((data ?? []).map((row) => {
+      const order = row as Omit<Order, "order_number"> & { order_number: number | string };
+      return { ...order, order_number: `GK-${String(order.order_number).padStart(8, "0")}` };
+    }));
     setNotice("");
   }, []);
 
@@ -56,7 +59,7 @@ export default function Admin() {
   }), [orders, search, statusFilter, dateFilter]);
 
   const update = async (order: Order, changes: Partial<Order>) => {
-    const { error } = await supabase.from("orders").update(changes).eq("id", order.id);
+    const { error } = await supabase.from("giggle_kart_admin_orders").update(changes).eq("id", order.id);
     if (error) { setNotice("পরিবর্তন সংরক্ষণ হয়নি। Admin permissions পরীক্ষা করুন।"); return; }
     setOrders((current) => current.map((item) => item.id === order.id ? { ...item, ...changes } : item));
     setNotice("অর্ডার আপডেট হয়েছে।");
@@ -77,7 +80,7 @@ export default function Admin() {
       {notice && <p className="admin-notice" role="status">{notice}</p>}
       <div className="admin-stats"><article><span>Total orders</span><b>{orders.length}</b></article><article><span>Pending</span><b>{count("pending")}</b></article><article><span>Confirmed</span><b>{count("confirmed")}</b></article><article><span>Processing</span><b>{count("processing")}</b></article><article><span>Shipped</span><b>{count("shipped")}</b></article><article><span>Delivered sales</span><b>{money(sales)}</b></article></div>
       <section className="admin-orders"><div className="admin-order-head"><h2>Order list <span>{visible.length}</span></h2><div className="admin-filters"><label className="admin-search"><Search size={16}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, phone or order ID"/></label><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="all">All statuses</option>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><input aria-label="Filter by date" type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}/></div></div>
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DELIVERY ADDRESS</th><th>ITEM</th><th>TOTAL</th><th>STATUS</th><th>INTERNAL NOTE</th></tr></thead><tbody>{visible.map((order) => <tr key={order.id}><td><b>{order.order_number}</b><small>{new Date(order.created_at).toLocaleString("en-BD")}</small></td><td><b>{order.customer_name}</b><small className="admin-phone"><a href={`tel:${order.phone}`}><Phone size={12}/>{order.phone}</a><button title="Copy phone" onClick={() => void navigator.clipboard.writeText(order.phone)}><Copy size={12}/></button><a aria-label="Open WhatsApp" href={`https://wa.me/${order.phone.replace(/\D/g, "").replace(/^0/, "88")}`} target="_blank" rel="noreferrer"><ExternalLink size={12}/></a></small></td><td>{order.address}<small>{order.thana}, {order.district} · {order.delivery_area}</small></td><td>{order.product_name}<small>{order.color} · EU {order.size} · Qty {order.quantity}</small></td><td><b>{money(order.total_amount)}</b><small>Item {money(order.product_price * order.quantity)} + delivery {money(order.delivery_charge)}</small></td><td><select className={`status-select status-${order.status}`} value={order.status} onChange={(e) => void update(order, { status: e.target.value })}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></td><td><textarea aria-label={`Internal note for ${order.order_number}`} defaultValue={order.admin_notes} onBlur={(e) => { if (e.target.value !== order.admin_notes) void update(order, { admin_notes: e.target.value }); }} placeholder="Add a note…" rows={2}/></td></tr>)}</tbody></table>{visible.length === 0 && <div className="admin-empty">No matching orders found.</div>}</div>
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DELIVERY ADDRESS</th><th>ITEM</th><th>TOTAL</th><th>STATUS</th><th>INTERNAL NOTE</th></tr></thead><tbody>{visible.map((order) => <tr key={order.id}><td><b>{order.order_number}</b><small>{new Date(order.created_at).toLocaleString("en-BD")}</small></td><td><b>{order.customer_name}</b><small className="admin-phone"><a href={`tel:${order.phone}`}><Phone size={12}/>{order.phone}</a><button title="Copy phone" onClick={() => void navigator.clipboard.writeText(order.phone)}><Copy size={12}/></button><a aria-label="Open WhatsApp" href={`https://wa.me/${order.phone.replace(/\D/g, "").replace(/^0/, "88")}`} target="_blank" rel="noreferrer"><ExternalLink size={12}/></a></small></td><td>{order.address}<small>{order.thana || "—"}, {order.district || "—"} · {order.delivery_area || "—"}</small></td><td>{order.product_name || "Legacy order"}<small>{order.color || "—"} · EU {order.size ?? "—"} · Qty {order.quantity ?? "—"}</small></td><td><b>{money(order.total_amount)}</b><small>Item {order.product_price === null ? "—" : money(order.product_price * (order.quantity ?? 1))} + delivery {money(order.delivery_charge)}</small></td><td><select className={`status-select status-${order.status}`} value={order.status} onChange={(e) => void update(order, { status: e.target.value })}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></td><td><textarea aria-label={`Internal note for ${order.order_number}`} defaultValue={order.admin_notes} onBlur={(e) => { if (e.target.value !== order.admin_notes) void update(order, { admin_notes: e.target.value }); }} placeholder="Add a note…" rows={2}/></td></tr>)}</tbody></table>{visible.length === 0 && <div className="admin-empty">No matching orders found.</div>}</div>
       </section>
     </section>
   </main>;
