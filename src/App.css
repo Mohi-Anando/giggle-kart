@@ -1,1 +1,8 @@
 #root{min-height:100vh}
+.brand-lockup{display:flex;align-items:center;gap:11px;color:#795047;font-family:'Playfair Display',serif;font-style:italic;font-size:12px}
+.brand-lockup img{display:block;width:68px;height:68px;object-fit:contain}
+.brand-lockup>span{align-self:flex-end;margin-bottom:13px;white-space:nowrap}
+.footer-brand-lockup{color:#f3d8c8}
+.footer-brand-lockup img{width:74px;height:74px}
+.footer-brand-lockup>span{margin-bottom:14px}
+@media(max-width:640px){.brand-lockup{gap:7px;font-size:10px}.brand-lockup img{width:54px;height:54px}.brand-lockup>span{margin-bottom:10px}.footer-brand-lockup img{width:64px;height:64px}.footer-brand-lockup>span{margin-bottom:12px}}
